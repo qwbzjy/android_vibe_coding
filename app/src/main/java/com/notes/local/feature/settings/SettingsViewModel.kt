@@ -99,22 +99,25 @@ class SettingsViewModel(
      * 清空数据
      */
     fun clearAllData() {
+        // 立即关闭确认对话框
+        _uiState.update { it.copy(showClearConfirm = false) }
+        
         viewModelScope.launch {
             _uiState.update { it.copy(isClearing = true) }
             try {
                 clearAllDataUseCase()
-                _uiState.update { 
+                _uiState.update {
                     it.copy(
                         isClearing = false,
                         clearSuccess = true
-                    ) 
+                    )
                 }
             } catch (e: Exception) {
-                _uiState.update { 
+                _uiState.update {
                     it.copy(
                         isClearing = false,
                         errorMessage = "清空失败：${e.message}"
-                    ) 
+                    )
                 }
             }
         }
