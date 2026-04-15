@@ -8,6 +8,7 @@ import com.notes.local.domain.model.NoteModel
 data class EditorUiState(
     val noteId: Long = 0L,
     val content: String = "",
+    val originalTags: List<String> = emptyList(),  // 原始标签列表
     val imagePaths: List<String> = emptyList(),
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
@@ -17,10 +18,10 @@ data class EditorUiState(
 ) {
     val canSave: Boolean
         get() = content.trim().isNotBlank() && !isSaving
-    
+
     val hasImages: Boolean
         get() = imagePaths.isNotEmpty()
-    
+
     val canAddMoreImages: Boolean
         get() = imagePaths.size < 9
 }

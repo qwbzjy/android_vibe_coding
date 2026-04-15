@@ -65,6 +65,22 @@ fun HomeScreen(
         }
     }
     
+    // 监听输入文本，当以 # 结尾时自动显示标签选择器
+    LaunchedEffect(uiState.inputText) {
+        val text = uiState.inputText
+        if (text.endsWith("#")) {
+            // 提取 # 后面的搜索文本
+            val searchText = text.substringAfterLast("#", "")
+            viewModel.onEvent(HomeUiEvent.OnTagSearchTextChanged(searchText))
+            if (!uiState.showTagSelector) {
+                viewModel.onEvent(HomeUiEvent.OnTagSelectorToggle)
+            }
+        } else if (uiState.showTagSelector) {
+            // 如果不是以 # 结尾，隐藏标签选择器
+            viewModel.onEvent(HomeUiEvent.OnDismissTagSelector)
+        }
+    }
+
     Scaffold(
         topBar = { HomeTopBar(onNavigateToTags, onNavigateToReview, onNavigateToSettings) },
         bottomBar = {
@@ -109,22 +125,6 @@ fun HomeScreen(
                         .padding(bottom = 200.dp)
                 )
             }
-        }
-    }
-    
-    // 监听输入文本，当以 # 结尾时自动显示标签选择器
-    LaunchedEffect(uiState.inputText) {
-        val text = uiState.inputText.trim()
-        if (text.endsWith("#") && text.length > 1) {
-            // 提取 # 后面的搜索文本
-            val searchText = text.substringAfterLast("#", "").trim()
-            viewModel.onEvent(HomeUiEvent.OnTagSearchTextChanged(searchText))
-            if (!uiState.showTagSelector) {
-                viewModel.onEvent(HomeUiEvent.OnTagSelectorToggle)
-            }
-        } else if (uiState.showTagSelector && !text.endsWith("#")) {
-            // 如果不是以 # 结尾，隐藏标签选择器
-            viewModel.onEvent(HomeUiEvent.OnDismissTagSelector)
         }
     }
 }

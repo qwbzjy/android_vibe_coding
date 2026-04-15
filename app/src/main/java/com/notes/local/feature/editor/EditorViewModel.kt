@@ -32,7 +32,7 @@ class EditorViewModel(
             _uiState.update { it.copy(noteId = 0L) }
             return
         }
-        
+
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
@@ -42,24 +42,25 @@ class EditorViewModel(
                         it.copy(
                             noteId = note.id,
                             content = note.content,
+                            originalTags = note.tagList,  // 保存原始标签
                             imagePaths = note.imagePathList,
                             isLoading = false
                         )
                     }
                 } else {
-                    _uiState.update { 
+                    _uiState.update {
                         it.copy(
                             isLoading = false,
                             errorMessage = "笔记不存在"
-                        ) 
+                        )
                     }
                 }
             } catch (e: Exception) {
-                _uiState.update { 
+                _uiState.update {
                     it.copy(
                         isLoading = false,
                         errorMessage = "加载失败：${e.message}"
-                    ) 
+                    )
                 }
             }
         }
@@ -110,7 +111,8 @@ class EditorViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
             try {
-                val noteId = saveNoteUseCase(_uiState.value.noteId, content, _uiState.value.imagePaths)
+                // 传递原始标签，保存时保留原有标签
+                val noteId = saveNoteUseCase(_uiState.value.noteId, content, _uiState.value.imagePaths, _uiState.value.originalTags)
                 _uiState.update {
                     it.copy(
                         isSaving = false,

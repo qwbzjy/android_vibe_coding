@@ -17,26 +17,25 @@ class GetNoteByIdUseCase(private val repository: NoteRepository) {
  * 保存笔记（新增或更新）
  */
 class SaveNoteUseCase(private val repository: NoteRepository) {
-    suspend operator fun invoke(noteId: Long, content: String, imagePaths: List<String>): Long {
+    suspend operator fun invoke(noteId: Long, content: String, imagePaths: List<String>, originalTags: List<String> = emptyList()): Long {
         return if (noteId == 0L) {
             // 新增模式
             repository.insertNote(content, imagePaths)
         } else {
-            // 编辑模式
+            // 编辑模式：保留原始标签，不从 content 重新提取
             val existingNote = repository.getNoteById(noteId)
             if (existingNote != null) {
-                val tags = com.notes.local.core.common.TagUtils.extractTags(content)
                 val pureContent = com.notes.local.core.common.TagUtils.removeTags(content)
-                
+
                 val updatedNote = existingNote.copy(
                     content = pureContent,
-                    tagList = tags,
+                    tagList = originalTags,  // 保留原始标签
                     imagePathList = imagePaths
                 )
                 repository.updateNote(updatedNote)
                 noteId
             } else {
-                throw IllegalArgumentException("笔记不存在: $noteId")
+                throw IllegalArgumentException("笔记不存在：$noteId")
             }
         }
     }
