@@ -22,7 +22,7 @@ interface NoteDao {
     @Query("SELECT * FROM notes WHERE isReviewed = 0 ORDER BY RANDOM() LIMIT :limit")
     suspend fun getRandomUnreviewedNotes(limit: Int = 3): List<NoteEntity>
     
-    @Query("SELECT * FROM notes WHERE :tag IN (SELECT value FROM json_each(tagList))")
+    @Query("SELECT * FROM notes WHERE tagList LIKE '%' || :tag || '%' ORDER BY updateTime DESC")
     fun getNotesByTag(tag: String): Flow<List<NoteEntity>>
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)

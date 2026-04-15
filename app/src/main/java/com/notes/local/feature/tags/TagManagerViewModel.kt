@@ -49,21 +49,27 @@ class TagManagerViewModel(
      */
     fun loadNotesByTag(tagName: String) {
         viewModelScope.launch {
-            noteDao.getNotesByTag(tagName).collect { notes ->
-                val currentNotesByTag = _uiState.value.notesByTag.toMutableMap()
-                currentNotesByTag[tagName] = notes.map { entity ->
-                    com.notes.local.domain.model.NoteModel(
-                        id = entity.id,
-                        content = entity.content,
-                        createTime = entity.createTime,
-                        updateTime = entity.updateTime,
-                        tagList = entity.tagList,
-                        imagePathList = entity.imagePathList,
-                        isReviewed = entity.isReviewed
-                    )
+            try {
+                noteDao.getNotesByTag(tagName).collect { notes ->
+                    val currentNotesByTag = _uiState.value.notesByTag.toMutableMap()
+                    currentNotesByTag[tagName] = notes.map { entity ->
+                        com.notes.local.domain.model.NoteModel(
+                            id = entity.id,
+                            content = entity.content,
+                            createTime = entity.createTime,
+                            updateTime = entity.updateTime,
+                            tagList = entity.tagList,
+                            imagePathList = entity.imagePathList,
+                            isReviewed = entity.isReviewed
+                        )
+                    }
+                    _uiState.update {
+                        it.copy(notesByTag = currentNotesByTag)
+                    }
                 }
+            } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(notesByTag = currentNotesByTag)
+                    it.copy(errorMessage = "加载笔记失败：${e.message}")
                 }
             }
         }
