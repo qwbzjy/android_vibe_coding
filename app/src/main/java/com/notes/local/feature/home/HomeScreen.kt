@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -65,7 +67,7 @@ fun HomeScreen(
     
     Scaffold(
         topBar = { HomeTopBar(onNavigateToTags, onNavigateToReview, onNavigateToSettings) },
-        bottomBar = { 
+        bottomBar = {
             Box(
                 modifier = Modifier
                     .imePadding()
@@ -96,7 +98,7 @@ fun HomeScreen(
                     onDeleteNote = { viewModel.onEvent(HomeUiEvent.OnDeleteNote(it)) }
                 )
             }
-            
+
             // 图片限制警告
             if (uiState.showImageLimitWarning) {
                 WarningSnackbar(
@@ -107,6 +109,22 @@ fun HomeScreen(
                         .padding(bottom = 200.dp)
                 )
             }
+        }
+    }
+    
+    // 监听输入文本，当以 # 结尾时自动显示标签选择器
+    LaunchedEffect(uiState.inputText) {
+        val text = uiState.inputText.trim()
+        if (text.endsWith("#") && text.length > 1) {
+            // 提取 # 后面的搜索文本
+            val searchText = text.substringAfterLast("#", "").trim()
+            viewModel.onEvent(HomeUiEvent.OnTagSearchTextChanged(searchText))
+            if (!uiState.showTagSelector) {
+                viewModel.onEvent(HomeUiEvent.OnTagSelectorToggle)
+            }
+        } else if (uiState.showTagSelector && !text.endsWith("#")) {
+            // 如果不是以 # 结尾，隐藏标签选择器
+            viewModel.onEvent(HomeUiEvent.OnDismissTagSelector)
         }
     }
 }
@@ -325,7 +343,7 @@ private fun QuickInputBar(
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )
-                            
+
                             // 删除按钮
                             IconButton(
                                 onClick = { onEvent(HomeUiEvent.OnImageRemoved(path)) },
@@ -343,7 +361,7 @@ private fun QuickInputBar(
                             }
                         }
                     }
-                    
+
                     // 添加图片按钮（如果未达到上限）
                     if (uiState.canAddMoreImages) {
                         item {
@@ -365,10 +383,10 @@ private fun QuickInputBar(
                         }
                     }
                 }
-                
+
                 Spacer(modifier = Modifier.height(8.dp))
             }
-            
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -378,12 +396,12 @@ private fun QuickInputBar(
                     value = uiState.inputText,
                     onValueChange = { onEvent(HomeUiEvent.OnInputTextChanged(it)) },
                     modifier = Modifier.weight(1f),
-                    placeholder = { 
+                    placeholder = {
                         Text(
                             text = "记录想法…",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MemoColor.Placeholder
-                        ) 
+                        )
                     },
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = MemoColor.Surface,
@@ -393,7 +411,7 @@ private fun QuickInputBar(
                     ),
                     maxLines = 3
                 )
-                
+
                 // 添加图片按钮（如果没有图片显示）
                 if (uiState.imagePaths.isEmpty() && uiState.canAddMoreImages) {
                     IconButton(
@@ -408,26 +426,127 @@ private fun QuickInputBar(
                     }
                 }
                 
+                // 标签选择按钮
+                IconButton(
+                    onClick = { onEvent(HomeUiEvent.OnTagSelectorToggle) },
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LocalOffer,
+                        contentDescription = "选择标签",
+                        tint = if (uiState.showTagSelector) MemoColor.Primary else MemoColor.TextSecondary
+                    )
+                }
+
                 IconButton(
                     onClick = { onEvent(HomeUiEvent.OnSaveNote) },
                     enabled = uiState.canSave,
                     modifier = Modifier
                         .clip(RoundedCornerShape(MemoRadius.Medium))
                         .background(
-                            if (uiState.canSave) 
-                                MemoColor.Primary 
-                            else 
+                            if (uiState.canSave)
+                                MemoColor.Primary
+                            else
                                 MemoColor.Divider
                         )
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
                         contentDescription = "保存",
-                        tint = if (uiState.canSave) 
-                            MemoColor.OnPrimary 
-                        else 
+                        tint = if (uiState.canSave)
+                            MemoColor.OnPrimary
+                        else
                             MemoColor.TextSecondary
                     )
+                }
+            }
+            
+            // 标签选择器
+            if (uiState.showTagSelector) {
+                TagSelector(
+                    tags = uiState.filteredTags,
+                    searchQuery = uiState.tagSearchText,
+                    onTagSelected = { onEvent(HomeUiEvent.OnTagSelected(it)) },
+                    onSearchTextChanged = { onEvent(HomeUiEvent.OnTagSearchTextChanged(it)) },
+                    onDismiss = { onEvent(HomeUiEvent.OnDismissTagSelector) },
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 标签选择器
+ */
+@Composable
+private fun TagSelector(
+    tags: List<com.notes.local.domain.model.TagModel>,
+    searchQuery: String,
+    onTagSelected: (String) -> Unit,
+    onSearchTextChanged: (String) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(MemoRadius.Medium),
+        color = MemoColor.Surface,
+        tonalElevation = 8.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            // 搜索框
+            if (tags.isNotEmpty()) {
+                TextField(
+                    value = searchQuery,
+                    onValueChange = onSearchTextChanged,
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = {
+                        Text(
+                            text = "搜索标签…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MemoColor.Placeholder
+                        )
+                    },
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MemoColor.Background,
+                        unfocusedContainerColor = MemoColor.Background,
+                        focusedIndicatorColor = MemoColor.Primary,
+                        unfocusedIndicatorColor = MemoColor.Divider
+                    ),
+                    maxLines = 1
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            // 标签列表
+            if (tags.isEmpty()) {
+                Text(
+                    text = "没有找到标签",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MemoColor.TextSecondary,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.heightIn(max = 150.dp)
+                ) {
+                    items(tags.size) { index ->
+                        val tag = tags[index]
+                        TagChip(
+                            tag = tag.name,
+                            onClick = { onTagSelected(tag.name) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }

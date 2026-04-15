@@ -3,8 +3,10 @@ package com.notes.local.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.notes.local.core.common.FileUtils
+import com.notes.local.core.common.TagUtils
 import com.notes.local.domain.usecase.DeleteNoteUseCase
 import com.notes.local.domain.usecase.GetAllNotesUseCase
+import com.notes.local.domain.usecase.GetAllTagsUseCase
 import com.notes.local.domain.usecase.SaveNoteUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +20,8 @@ import kotlinx.coroutines.launch
 class HomeViewModel(
     private val getAllNotesUseCase: GetAllNotesUseCase,
     private val saveNoteUseCase: SaveNoteUseCase,
-    private val deleteNoteUseCase: DeleteNoteUseCase
+    private val deleteNoteUseCase: DeleteNoteUseCase,
+    private val getAllTagsUseCase: GetAllTagsUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -26,6 +29,7 @@ class HomeViewModel(
 
     init {
         loadNotes()
+        loadTags()
     }
 
     /**
@@ -35,6 +39,17 @@ class HomeViewModel(
         viewModelScope.launch {
             getAllNotesUseCase().collect { notes ->
                 _uiState.update { it.copy(notes = notes, isLoading = false) }
+            }
+        }
+    }
+    
+    /**
+     * 加载所有标签
+     */
+    private fun loadTags() {
+        viewModelScope.launch {
+            getAllTagsUseCase().collect { tags ->
+                _uiState.update { it.copy(availableTags = tags) }
             }
         }
     }
@@ -68,9 +83,45 @@ class HomeViewModel(
             is HomeUiEvent.DismissImageLimitWarning -> {
                 _uiState.update { it.copy(showImageLimitWarning = false) }
             }
+            // 标签选择相关
+            is HomeUiEvent.OnTagSelectorToggle -> {
+                _uiState.update { it.copy(showTagSelector = !it.showTagSelector, tagSearchText = "") }
+            }
+            is HomeUiEvent.OnTagSelected -> {
+                insertTagAtCursor(event.tagName)
+            }
+            is HomeUiEvent.OnTagSearchTextChanged -> {
+                _uiState.update { it.copy(tagSearchText = event.text) }
+            }
+            is HomeUiEvent.OnDismissTagSelector -> {
+                _uiState.update { it.copy(showTagSelector = false, tagSearchText = "") }
+            }
             else -> {
                 // 导航事件由 UI 层处理
             }
+        }
+    }
+    
+    /**
+     * 在输入框中插入标签
+     */
+    private fun insertTagAtCursor(tagName: String) {
+        val currentText = _uiState.value.inputText
+        
+        // 如果文本以 # 结尾，直接追加标签
+        val newText = if (currentText.endsWith("#")) {
+            currentText + tagName + " "
+        } else {
+            // 否则在末尾添加标签
+            "$currentText #$tagName "
+        }
+        
+        _uiState.update { 
+            it.copy(
+                inputText = newText,
+                showTagSelector = false,
+                tagSearchText = ""
+            ) 
         }
     }
 

@@ -51,7 +51,7 @@ val appModule = module {
     factory { ImportNotesUseCase(get(), androidContext()) }
     
     // ViewModels
-    viewModel { HomeViewModel(get(), get(), get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get()) }
     viewModel { EditorViewModel(get(), get(), get()) }
     viewModel { DetailViewModel(get(), get()) }
     viewModel { TagManagerViewModel(get(), get(), get()) }

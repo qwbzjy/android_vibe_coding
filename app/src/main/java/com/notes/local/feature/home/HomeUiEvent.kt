@@ -16,4 +16,10 @@ sealed class HomeUiEvent {
     data class OnImageRemoved(val imagePath: String) : HomeUiEvent()
     object OnAddImage : HomeUiEvent()
     object DismissImageLimitWarning : HomeUiEvent()
+    
+    // 标签选择相关
+    object OnTagSelectorToggle : HomeUiEvent()
+    data class OnTagSelected(val tagName: String) : HomeUiEvent()
+    data class OnTagSearchTextChanged(val text: String) : HomeUiEvent()
+    object OnDismissTagSelector : HomeUiEvent()
 }
