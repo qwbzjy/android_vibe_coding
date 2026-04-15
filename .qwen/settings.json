@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir *)",
+      "Bash(.\\gradlew.bat *)",
+      "Bash(findstr *)",
+      "Bash(type *)",
+      "Bash(tree *)",
+      "Bash(mkdir *)",
+      "Bash(curl *)",
+      "Bash(gradlew *)",
+      "Bash(magick *)",
+      "Bash(gradlew.bat *)",
+      "Bash(git add *)",
+      "Bash(git init)",
+      "Bash(git config *)"
+    ]
+  },
+  "$version": 3
+}

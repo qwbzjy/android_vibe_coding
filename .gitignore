@@ -1,0 +1,102 @@
+# Built application files
+*.apk
+*.ap_
+*.aab
+
+# Files for the ART/Dalvik VM
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+.generated/
+
+# Gradle files
+.gradle/
+build/
+*/build/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# IntelliJ
+.idea
+*.ipr
+*.iws
+*.iml
+*.hprof
+
+# Android Studio
+captures/
+.externalNativeBuild
+.cxx
+*.log
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Profiling
+*.hprof
+
+# Translation temp files
+translation_backup/
+
+# Kotlin compiler caches
+kotlin/
+
+# NDK
+obj/
+
+# Crashlytics
+.crashlytics/
+
+# Fabric
+.fabric/
+
+# Keystore files
+*.jks
+*.keystore
+!src/**/*.keystore
+
+# Google Services (e.g. Maps or Mobile Analytics)
+google-services.json
+
+# Android Profiling
+*.hprof
+*.trace
+*.coverage
+
+# SVN
+.svn/
+
+# Mercurial
+.hg/
+
+# Bitbucket
+.bitbucket/
+
+# Version control backup
+*.rej
+*.orig
+
+# Temporary files
+*.tmp
+*.temp
+*~
+
+# Local env files
+.env
+.env.local
+
+# Coverage
+coverage/
+
+# Test results
+test-results/
+

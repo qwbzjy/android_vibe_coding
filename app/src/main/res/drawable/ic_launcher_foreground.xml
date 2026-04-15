@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 背景圆形 -->
+    <path
+        android:fillColor="#2E7D61"
+        android:pathData="M54,54m-54,0a54,54 0,1 1,108 0a54,54 0,1 1,-108 0"/>
+    
+    <!-- 笔记本主体 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,30h52a4,4 0,0 1,4 4v40a4,4 0,0 1,-4 4h-52a4,4 0,0 1,-4 -4v-40a4,4 0,0 1,4 -4z"/>
+    
+    <!-- 文字线条 -->
+    <path
+        android:fillColor="#2E7D61"
+        android:pathData="M36,42h36v2h-36z"/>
+    <path
+        android:fillColor="#2E7D61"
+        android:pathData="M36,50h36v2h-36z"/>
+    <path
+        android:fillColor="#2E7D61"
+        android:pathData="M36,58h24v2h-24z"/>
+    
+    <!-- 右下角装饰圆点 -->
+    <path
+        android:fillColor="#2E7D61"
+        android:pathData="M72,68a4,4 0,1 1,0 8a4,4 0,1 1,0 -8z"/>
+</vector>
