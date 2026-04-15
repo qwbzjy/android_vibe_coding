@@ -177,7 +177,9 @@ class ImportNotesUseCase(
                     tagList = tags,
                     imagePathList = imagePaths
                 )
-                repository.insertNote(content, imagePaths)
+                
+                // 直接插入笔记,并更新标签计数
+                val noteId = repository.insertNoteWithTags(note)
             }
             
             // 清理临时文件

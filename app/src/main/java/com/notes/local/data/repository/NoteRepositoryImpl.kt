@@ -48,7 +48,7 @@ class NoteRepositoryImpl(
             // 提取标签
             val tags = TagUtils.extractTags(content)
             val pureContent = TagUtils.removeTags(content)
-            
+
             val note = NoteEntity(
                 content = pureContent,
                 tagList = tags,
@@ -56,9 +56,9 @@ class NoteRepositoryImpl(
                 createTime = System.currentTimeMillis(),
                 updateTime = System.currentTimeMillis()
             )
-            
+
             val noteId = noteDao.insertNote(note)
-            
+
             // 更新标签
             tags.forEach { tagName ->
                 val existingTag = tagDao.getTagByName(tagName)
@@ -68,7 +68,28 @@ class NoteRepositoryImpl(
                     tagDao.insertTag(TagEntity(name = tagName, noteCount = 1))
                 }
             }
-            
+
+            noteId
+        }
+    }
+
+    override suspend fun insertNoteWithTags(note: NoteEntity): Long {
+        return withContext(Dispatchers.IO) {
+            val noteId = noteDao.insertNote(note.copy(
+                createTime = if (note.createTime == 0L) System.currentTimeMillis() else note.createTime,
+                updateTime = if (note.updateTime == 0L) System.currentTimeMillis() else note.updateTime
+            ))
+
+            // 更新标签计数
+            note.tagList.forEach { tagName ->
+                val existingTag = tagDao.getTagByName(tagName)
+                if (existingTag != null) {
+                    tagDao.updateTagNoteCount(tagName, existingTag.noteCount + 1)
+                } else {
+                    tagDao.insertTag(TagEntity(name = tagName, noteCount = 1))
+                }
+            }
+
             noteId
         }
     }

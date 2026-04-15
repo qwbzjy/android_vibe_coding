@@ -13,6 +13,7 @@ interface NoteRepository {
     suspend fun getRandomUnreviewedNotes(limit: Int = 3): List<NoteEntity>
     fun getNotesByTag(tag: String): Flow<List<NoteEntity>>
     suspend fun insertNote(content: String, imagePaths: List<String>): Long
+    suspend fun insertNoteWithTags(note: NoteEntity): Long
     suspend fun updateNote(note: NoteEntity)
     suspend fun deleteNote(note: NoteEntity)
     suspend fun deleteAllNotes()
