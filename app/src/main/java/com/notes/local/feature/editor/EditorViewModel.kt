@@ -111,8 +111,12 @@ class EditorViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
             try {
-                // 传递原始标签，保存时保留原有标签
-                val noteId = saveNoteUseCase(_uiState.value.noteId, content, _uiState.value.imagePaths, _uiState.value.originalTags)
+                // 从当前内容中提取标签（包括用户新添加的标签）
+                val currentTags = com.notes.local.core.common.TagUtils.extractTags(content)
+                // 合并原始标签和当前标签，去重
+                val allTags = (_uiState.value.originalTags + currentTags).distinct()
+                
+                val noteId = saveNoteUseCase(_uiState.value.noteId, content, _uiState.value.imagePaths, allTags)
                 _uiState.update {
                     it.copy(
                         isSaving = false,
