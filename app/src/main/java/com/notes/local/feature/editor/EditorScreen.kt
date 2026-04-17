@@ -80,20 +80,16 @@ fun EditorScreen(
     }
     
     Scaffold(
-        topBar = { 
+        topBar = {
             EditorTopBar(
                 isEditMode = noteId != 0L,
                 onNavigateBack = onNavigateBack,
                 onSave = { viewModel.onEvent(EditorUiEvent.OnSaveNote) },
                 canSave = uiState.canSave
-            ) 
+            )
         },
-        bottomBar = { 
-            EditorBottomBar(
-                uiState = uiState,
-                onEvent = viewModel::onEvent,
-                onAddImage = { pickMultipleImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-            ) 
+        bottomBar = {
+            EditorBottomBar(uiState = uiState)
         }
     ) { paddingValues ->
         Box(
@@ -107,7 +103,8 @@ fun EditorScreen(
                 else -> EditorContent(
                     uiState = uiState,
                     onContentChange = { viewModel.onEvent(EditorUiEvent.OnContentChanged(it)) },
-                    onRemoveImage = { viewModel.onEvent(EditorUiEvent.OnImageRemoved(it)) }
+                    onRemoveImage = { viewModel.onEvent(EditorUiEvent.OnImageRemoved(it)) },
+                    onAddImage = { pickMultipleImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                 )
             }
             
@@ -194,7 +191,8 @@ private fun EditorTopBar(
 private fun EditorContent(
     uiState: EditorUiState,
     onContentChange: (String) -> Unit,
-    onRemoveImage: (String) -> Unit
+    onRemoveImage: (String) -> Unit,
+    onAddImage: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -203,7 +201,7 @@ private fun EditorContent(
             .verticalScroll(rememberScrollState())
     ) {
         Spacer(modifier = Modifier.height(8.dp))
-        
+
         // 内容输入框
         OutlinedTextField(
             value = uiState.content,
@@ -211,11 +209,11 @@ private fun EditorContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 200.dp),
-            placeholder = { 
+            placeholder = {
                 Text(
                     text = "记录想法… 使用 #标签 来组织笔记",
                     color = MemoColor.Placeholder
-                ) 
+                )
             },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = MemoColor.Surface,
@@ -225,9 +223,9 @@ private fun EditorContent(
             ),
             maxLines = Int.MAX_VALUE
         )
-        
+
         Spacer(modifier = Modifier.height(12.dp))
-        
+
         // 标签预览
         val tags = TagUtils.extractTags(uiState.content)
         if (tags.isNotEmpty()) {
@@ -236,9 +234,9 @@ private fun EditorContent(
                 style = MaterialTheme.typography.labelLarge,
                 color = MemoColor.TextSecondary
             )
-            
+
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -247,10 +245,10 @@ private fun EditorContent(
                     TagChip(tag = tag)
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(12.dp))
         }
-        
+
         // 图片预览
         if (uiState.imagePaths.isNotEmpty()) {
             Text(
@@ -258,9 +256,9 @@ private fun EditorContent(
                 style = MaterialTheme.typography.labelLarge,
                 color = MemoColor.TextSecondary
             )
-            
+
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -284,10 +282,28 @@ private fun EditorContent(
                     )
                 }
             }
-            
+
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        // 添加图片按钮（紧挨着卡片下方，左对齐）
+        if (uiState.canAddMoreImages) {
+            IconButton(
+                onClick = onAddImage,
+                modifier = Modifier
+                    .size(40.dp)
+                    .align(Alignment.Start)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AddPhotoAlternate,
+                    contentDescription = "添加图片",
+                    tint = MemoColor.Primary
+                )
+            }
+
             Spacer(modifier = Modifier.height(12.dp))
         }
-        
+
         Spacer(modifier = Modifier.height(80.dp))
     }
 }
@@ -297,9 +313,7 @@ private fun EditorContent(
  */
 @Composable
 private fun EditorBottomBar(
-    uiState: EditorUiState,
-    onEvent: (EditorUiEvent) -> Unit,
-    onAddImage: () -> Unit
+    uiState: EditorUiState
 ) {
     Surface(
         tonalElevation = 4.dp,
@@ -309,7 +323,7 @@ private fun EditorBottomBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -317,31 +331,6 @@ private fun EditorBottomBar(
                 style = MaterialTheme.typography.labelSmall,
                 color = MemoColor.TextSecondary
             )
-            
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // 添加图片按钮
-                IconButton(
-                    onClick = {
-                        if (uiState.canAddMoreImages) {
-                            onAddImage()
-                        }
-                    },
-                    enabled = uiState.canAddMoreImages,
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AddPhotoAlternate,
-                        contentDescription = "添加图片",
-                        tint = if (uiState.canAddMoreImages) 
-                            MemoColor.Primary 
-                        else 
-                            MemoColor.TextSecondary
-                    )
-                }
-            }
         }
     }
 }
