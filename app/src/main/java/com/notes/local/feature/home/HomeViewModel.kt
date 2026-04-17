@@ -60,7 +60,12 @@ class HomeViewModel(
     fun onEvent(event: HomeUiEvent) {
         when (event) {
             is HomeUiEvent.OnInputTextChanged -> {
-                _uiState.update { it.copy(inputText = event.text) }
+                _uiState.update {
+                    it.copy(
+                        inputText = event.textFieldValue.text,
+                        inputTextCursorPosition = event.textFieldValue.selection.end
+                    )
+                }
             }
             is HomeUiEvent.OnSaveNote -> {
                 saveNote()
@@ -85,16 +90,13 @@ class HomeViewModel(
             }
             // 标签选择相关
             is HomeUiEvent.OnTagSelectorToggle -> {
-                _uiState.update { it.copy(showTagSelector = !it.showTagSelector, tagSearchText = "") }
+                _uiState.update { it.copy(showTagSelector = !it.showTagSelector) }
             }
             is HomeUiEvent.OnTagSelected -> {
                 insertTagAtCursor(event.tagName)
             }
-            is HomeUiEvent.OnTagSearchTextChanged -> {
-                _uiState.update { it.copy(tagSearchText = event.text) }
-            }
             is HomeUiEvent.OnDismissTagSelector -> {
-                _uiState.update { it.copy(showTagSelector = false, tagSearchText = "") }
+                _uiState.update { it.copy(showTagSelector = false) }
             }
             else -> {
                 // 导航事件由 UI 层处理
@@ -107,21 +109,30 @@ class HomeViewModel(
      */
     private fun insertTagAtCursor(tagName: String) {
         val currentText = _uiState.value.inputText
-        
-        // 如果文本以 # 结尾，直接追加标签
-        val newText = if (currentText.endsWith("#")) {
-            currentText + tagName + " "
+
+        // 找到最后一个 # 的位置
+        val lastHashIndex = currentText.lastIndexOf('#')
+
+        val newText: String
+        val newCursorPos: Int
+
+        if (lastHashIndex >= 0) {
+            // 删除 # 及其后面的内容（如果有部分输入的标签名），然后插入完整标签
+            val beforeHash = currentText.substring(0, lastHashIndex)
+            newText = "$beforeHash#$tagName "
+            newCursorPos = newText.length
         } else {
-            // 否则在末尾添加标签
-            "$currentText #$tagName "
+            // 没有找到 #，在末尾添加标签
+            newText = "$currentText #$tagName "
+            newCursorPos = newText.length
         }
-        
-        _uiState.update { 
+
+        _uiState.update {
             it.copy(
                 inputText = newText,
-                showTagSelector = false,
-                tagSearchText = ""
-            ) 
+                inputTextCursorPosition = newCursorPos,
+                showTagSelector = false
+            )
         }
     }
 
@@ -144,6 +155,8 @@ class HomeViewModel(
                         imagePaths = emptyList()
                     )
                 }
+                // 保存成功后重新加载标签（确保新创建的标签立即可见）
+                loadTags()
             } catch (e: Exception) {
                 e.printStackTrace()
             }

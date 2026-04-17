@@ -8,13 +8,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
@@ -23,8 +25,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -65,18 +71,15 @@ fun HomeScreen(
         }
     }
     
-    // 监听输入文本，当以 # 结尾时自动显示标签选择器
+    // 监听输入文本，当包含 # 时自动显示标签选择器
     LaunchedEffect(uiState.inputText) {
         val text = uiState.inputText
-        if (text.endsWith("#")) {
-            // 提取 # 后面的搜索文本
-            val searchText = text.substringAfterLast("#", "")
-            viewModel.onEvent(HomeUiEvent.OnTagSearchTextChanged(searchText))
+        if (text.contains("#")) {
             if (!uiState.showTagSelector) {
                 viewModel.onEvent(HomeUiEvent.OnTagSelectorToggle)
             }
         } else if (uiState.showTagSelector) {
-            // 如果不是以 # 结尾，隐藏标签选择器
+            // 如果没有 # 了，隐藏标签选择器
             viewModel.onEvent(HomeUiEvent.OnDismissTagSelector)
         }
     }
@@ -393,8 +396,13 @@ private fun QuickInputBar(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TextField(
-                    value = uiState.inputText,
-                    onValueChange = { onEvent(HomeUiEvent.OnInputTextChanged(it)) },
+                    value = TextFieldValue(
+                        text = uiState.inputText,
+                        selection = TextRange(uiState.inputTextCursorPosition)
+                    ),
+                    onValueChange = { 
+                        onEvent(HomeUiEvent.OnInputTextChanged(it))
+                    },
                     modifier = Modifier.weight(1f),
                     placeholder = {
                         Text(
@@ -463,12 +471,9 @@ private fun QuickInputBar(
             
             // 标签选择器
             if (uiState.showTagSelector) {
-                TagSelector(
-                    tags = uiState.filteredTags,
-                    searchQuery = uiState.tagSearchText,
+                SimpleTagSelector(
+                    tags = uiState.availableTags,
                     onTagSelected = { onEvent(HomeUiEvent.OnTagSelected(it)) },
-                    onSearchTextChanged = { onEvent(HomeUiEvent.OnTagSearchTextChanged(it)) },
-                    onDismiss = { onEvent(HomeUiEvent.OnDismissTagSelector) },
                     modifier = Modifier.padding(top = 8.dp)
                 )
             }
@@ -477,15 +482,12 @@ private fun QuickInputBar(
 }
 
 /**
- * 标签选择器
+ * 简易标签选择器（无搜索功能，直接显示全部标签）
  */
 @Composable
-private fun TagSelector(
+private fun SimpleTagSelector(
     tags: List<com.notes.local.domain.model.TagModel>,
-    searchQuery: String,
     onTagSelected: (String) -> Unit,
-    onSearchTextChanged: (String) -> Unit,
-    onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -499,35 +501,10 @@ private fun TagSelector(
                 .fillMaxWidth()
                 .padding(12.dp)
         ) {
-            // 搜索框
-            if (tags.isNotEmpty()) {
-                TextField(
-                    value = searchQuery,
-                    onValueChange = onSearchTextChanged,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = {
-                        Text(
-                            text = "搜索标签…",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MemoColor.Placeholder
-                        )
-                    },
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MemoColor.Background,
-                        unfocusedContainerColor = MemoColor.Background,
-                        focusedIndicatorColor = MemoColor.Primary,
-                        unfocusedIndicatorColor = MemoColor.Divider
-                    ),
-                    maxLines = 1
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
             // 标签列表
             if (tags.isEmpty()) {
                 Text(
-                    text = "没有找到标签",
+                    text = "暂无标签，输入 # 标签名 创建新标签",
                     style = MaterialTheme.typography.bodySmall,
                     color = MemoColor.TextSecondary,
                     modifier = Modifier.padding(vertical = 8.dp)
